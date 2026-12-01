@@ -27,7 +27,7 @@
   <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#2c2416] pb-4 mb-5">
     <div>
       <h1 class="text-lg sm:text-2xl font-extrabold text-[#f3d06b]">INVENTARIO EN VIVO</h1>
-      <p class="text-xs text-neutral-400">Usa <strong class="text-red-400">-1 Venta</strong> al vender en local o <strong class="text-emerald-400">+1 / +6</strong> al surtir.</p>
+      <p class="text-xs text-neutral-400">Usa <strong class="text-red-400">-1 Venta</strong> al vender en local, <strong class="text-emerald-400">+1 / +6</strong> al surtir o <strong class="text-[#f3d06b]">Stock</strong> para poner cantidad exacta.</p>
     </div>
     <div class="flex gap-2">
       <button onclick="toggleNewModal(true)" class="px-3.5 py-2 rounded-xl bg-[#d4af37] text-black font-bold text-xs">+ Nuevo Producto</button>
@@ -67,7 +67,7 @@
 
 <script>
   const SUPABASE_URL = "https://ntftmxixywdrdkxqamla.supabase.co";
-  const SUPABASE_ANON_KEY = "sb_publishable_IAmqMLkL2JPfQcn3HYpLsw_RJQpSWHW";
+  const SUPABASE_ANON_KEY = "sb_publishable_IAmqMLkL2JPFQcn3HYpLsw_RJQpSMHW";
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
   let items = [];
@@ -77,6 +77,7 @@
     document.getElementById("loginBox").classList.add("hidden");
     document.getElementById("adminPanel").classList.remove("hidden");
     loadAdminProducts();
+    subscribeRealtime();
   }
 
   function enterWithPin() {
@@ -98,26 +99,36 @@
     renderAdminList();
   }
 
+  // Actualiza el panel automáticamente si el bot descuenta un pedido en Supabase
+  function subscribeRealtime() {
+    db.channel("inventario-admin")
+            .on("postgres_changes", { event: "*", schema: "public", table: "productos" }, () => {
+              loadAdminProducts();
+            })
+            .subscribe();
+  }
+
   function renderAdminList() {
     const q = document.getElementById("adminSearch").value.toLowerCase();
     const filtered = items.filter(i => i.nombre.toLowerCase().includes(q) || i.categoria.toLowerCase().includes(q));
     document.getElementById("adminList").innerHTML = filtered.map(p => `
-        <div class="bg-[#0e0d0b] border border-[#2c2416] rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <div class="flex items-center gap-2">
-              <span class="font-bold text-sm text-white">${p.nombre}</span>
-              <span class="text-[11px] text-neutral-400">(${p.presentacion})</span>
-            </div>
-            <p class="text-xs text-[#f3d06b] mt-0.5">$${p.precio.toLocaleString("es-CO")} • <strong class="${p.stock_actual === 0 ? "text-red-400" : "text-emerald-400"}">Stock: ${p.stock_actual}</strong></p>
+      <div class="bg-[#0e0d0b] border border-[#2c2416] rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-bold text-sm text-white">${p.nombre}</span>
+            <span class="text-[11px] text-neutral-400">(${p.presentacion})</span>
           </div>
-          <div class="flex items-center gap-1.5 flex-wrap">
-            <button onclick="adjustStock(${p.id}, ${p.stock_actual - 1})" class="px-3 py-1.5 rounded-lg bg-red-600/20 border border-red-500/40 text-red-300 font-bold text-xs hover:bg-red-600 hover:text-white">-1 Venta</button>
-            <button onclick="adjustStock(${p.id}, ${p.stock_actual + 1})" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 font-bold text-xs hover:bg-emerald-600 hover:text-white">+1</button>
-            <button onclick="adjustStock(${p.id}, ${p.stock_actual + 6})" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 font-bold text-xs hover:bg-emerald-600 hover:text-white">+6</button>
-            <button onclick="editPrice(${p.id}, ${p.precio})" class="px-2.5 py-1.5 rounded-lg bg-[#161410] border border-[#2c2416] text-neutral-300 text-xs">Precio</button>
-          </div>
+          <p class="text-xs text-[#f3d06b] mt-0.5">$${p.precio.toLocaleString("es-CO")} • <strong class="${p.stock_actual === 0 ? "text-red-400" : "text-emerald-400"}">Stock: ${p.stock_actual}</strong></p>
         </div>
-      `).join("");
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button onclick="adjustStock(${p.id}, ${p.stock_actual - 1})" class="px-3 py-1.5 rounded-lg bg-red-600/20 border border-red-500/40 text-red-300 font-bold text-xs hover:bg-red-600 hover:text-white">-1 Venta</button>
+          <button onclick="adjustStock(${p.id}, ${p.stock_actual + 1})" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 font-bold text-xs hover:bg-emerald-600 hover:text-white">+1</button>
+          <button onclick="adjustStock(${p.id}, ${p.stock_actual + 6})" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 font-bold text-xs hover:bg-emerald-600 hover:text-white">+6</button>
+          <button onclick="editStock(${p.id}, ${p.stock_actual})" class="px-2.5 py-1.5 rounded-lg bg-[#d4af37]/20 border border-[#d4af37]/50 text-[#f3d06b] font-bold text-xs hover:bg-[#d4af37] hover:text-black">Stock</button>
+          <button onclick="editPrice(${p.id}, ${p.precio})" class="px-2.5 py-1.5 rounded-lg bg-[#161410] border border-[#2c2416] text-neutral-300 text-xs">Precio</button>
+        </div>
+      </div>
+    `).join("");
   }
 
   async function adjustStock(id, newStock) {
@@ -132,6 +143,14 @@
       return lockPanel();
     }
     loadAdminProducts();
+  }
+
+  async function editStock(id, currentStock) {
+    const val = prompt("Escribe la cantidad exacta disponible en inventario:", currentStock);
+    if (val === null || val.trim() === "" || isNaN(val)) return;
+    const qty = parseInt(val, 10);
+    if (qty < 0) return alert("La cantidad no puede ser negativa.");
+    await adjustStock(id, qty);
   }
 
   async function editPrice(id, currentPrice) {
