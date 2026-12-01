@@ -14,8 +14,18 @@
   <h1 class="text-xl font-extrabold text-[#f3d06b] text-center">ADMIN • DISTRI LICORES</h1>
   <p class="text-xs text-neutral-400 text-center mt-1 mb-5">Ingresa el PIN de seguridad del local</p>
   <div class="space-y-3">
-    <input type="password" inputmode="numeric" id="pinInput" placeholder="PIN de acceso (ej. 2026)" onkeydown="if(event.key==='Enter') enterWithPin()" class="w-full text-center tracking-widest text-lg bg-[#161410] border border-[#2c2416] rounded-xl px-3.5 py-3 outline-none focus:border-[#d4af37]" />
-    <button onclick="enterWithPin()" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#f3d06b] to-[#d4af37] text-black font-extrabold text-sm">
+    <input
+            type="password"
+            inputmode="numeric"
+            id="pinInput"
+            placeholder="PIN de acceso (ej. 2026)"
+            onkeydown="if(event.key==='Enter') enterWithPin()"
+            class="w-full text-center tracking-widest text-lg bg-[#161410] border border-[#2c2416] rounded-xl px-3.5 py-3 outline-none focus:border-[#d4af37]"
+    />
+    <button
+            onclick="enterWithPin()"
+            class="w-full py-3 rounded-xl bg-gradient-to-r from-[#f3d06b] to-[#d4af37] text-black font-extrabold text-sm"
+    >
       Desbloquear Inventario
     </button>
     <p id="loginError" class="text-xs text-red-400 text-center hidden"></p>
@@ -27,15 +37,29 @@
   <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#2c2416] pb-4 mb-5">
     <div>
       <h1 class="text-lg sm:text-2xl font-extrabold text-[#f3d06b]">INVENTARIO EN VIVO</h1>
-      <p class="text-xs text-neutral-400">Usa <strong class="text-red-400">-1 Venta</strong> al vender en local, <strong class="text-emerald-400">+1 / +6</strong> al surtir o <strong class="text-[#f3d06b]">Stock</strong> para poner cantidad exacta.</p>
+      <p class="text-xs text-neutral-400">
+        Usa <strong class="text-red-400">-1 Venta</strong> al vender en local,
+        <strong class="text-emerald-400">+1 / +6</strong> al surtir o
+        <strong class="text-[#f3d06b]">Stock</strong> para poner cantidad exacta.
+      </p>
     </div>
     <div class="flex gap-2">
-      <button onclick="toggleNewModal(true)" class="px-3.5 py-2 rounded-xl bg-[#d4af37] text-black font-bold text-xs">+ Nuevo Producto</button>
-      <button onclick="lockPanel()" class="px-3.5 py-2 rounded-xl border border-[#2c2416] text-neutral-400 text-xs">Bloquear</button>
+      <button onclick="toggleNewModal(true)" class="px-3.5 py-2 rounded-xl bg-[#d4af37] text-black font-bold text-xs">
+        + Nuevo Producto
+      </button>
+      <button onclick="lockPanel()" class="px-3.5 py-2 rounded-xl border border-[#2c2416] text-neutral-400 text-xs">
+        Bloquear
+      </button>
     </div>
   </div>
 
-  <input type="text" id="adminSearch" oninput="renderAdminList()" placeholder="Buscar bebida para descontar o surtir..." class="w-full bg-[#0e0d0b] border border-[#2c2416] focus:border-[#d4af37] rounded-xl px-4 py-2.5 text-sm mb-4 outline-none" />
+  <input
+          type="text"
+          id="adminSearch"
+          oninput="renderAdminList()"
+          placeholder="Buscar bebida para descontar o surtir..."
+          class="w-full bg-[#0e0d0b] border border-[#2c2416] focus:border-[#d4af37] rounded-xl px-4 py-2.5 text-sm mb-4 outline-none"
+  />
 
   <div id="adminList" class="space-y-2.5"></div>
 </div>
@@ -94,12 +118,23 @@
   }
 
   async function loadAdminProducts() {
-    const { data } = await db.from("productos").select("*").order("id", { ascending: true });
+    const listEl = document.getElementById("adminList");
+    listEl.innerHTML = `<p class="text-xs text-neutral-400">Cargando inventario...</p>`;
+
+    const { data, error } = await db
+            .from("productos")
+            .select("*")
+            .order("id", { ascending: true });
+
+    if (error) {
+      listEl.innerHTML = `<div class="bg-red-950/50 border border-red-500/40 rounded-xl p-4 text-xs text-red-300">Error cargando productos: ${error.message}</div>`;
+      return;
+    }
+
     items = data || [];
     renderAdminList();
   }
 
-  // Actualiza el panel automáticamente si el bot descuenta un pedido en Supabase
   function subscribeRealtime() {
     db.channel("inventario-admin")
             .on("postgres_changes", { event: "*", schema: "public", table: "productos" }, () => {
@@ -109,26 +144,43 @@
   }
 
   function renderAdminList() {
-    const q = document.getElementById("adminSearch").value.toLowerCase();
-    const filtered = items.filter(i => i.nombre.toLowerCase().includes(q) || i.categoria.toLowerCase().includes(q));
-    document.getElementById("adminList").innerHTML = filtered.map(p => `
-      <div class="bg-[#0e0d0b] border border-[#2c2416] rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <div class="flex items-center gap-2">
-            <span class="font-bold text-sm text-white">${p.nombre}</span>
-            <span class="text-[11px] text-neutral-400">(${p.presentacion})</span>
+    const q = (document.getElementById("adminSearch").value || "").toLowerCase().trim();
+    const listEl = document.getElementById("adminList");
+
+    const filtered = items.filter(i => {
+      const nombre = (i.nombre || "").toLowerCase();
+      const categoria = (i.categoria || "").toLowerCase();
+      const presentacion = (i.presentacion || "").toLowerCase();
+      return !q || nombre.includes(q) || categoria.includes(q) || presentacion.includes(q);
+    });
+
+    if (!filtered.length) {
+      listEl.innerHTML = `<div class="bg-[#0e0d0b] border border-[#2c2416] rounded-xl p-4 text-xs text-neutral-400">No hay productos para mostrar (${items.length} en base de datos).</div>`;
+      return;
+    }
+
+    listEl.innerHTML = filtered.map(p => {
+      const precioNum = Number(p.precio || 0);
+      const stockNum = Number(p.stock_actual ?? p.stock ?? 0);
+      return `
+        <div class="bg-[#0e0d0b] border border-[#2c2416] rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-sm text-white">${p.nombre || "Sin nombre"}</span>
+              <span class="text-[11px] text-neutral-400">(${p.presentacion || ""})</span>
+            </div>
+            <p class="text-xs text-[#f3d06b] mt-0.5">$${precioNum.toLocaleString("es-CO")} • <strong class="${stockNum === 0 ? "text-red-400" : "text-emerald-400"}">Stock: ${stockNum}</strong></p>
           </div>
-          <p class="text-xs text-[#f3d06b] mt-0.5">$${p.precio.toLocaleString("es-CO")} • <strong class="${p.stock_actual === 0 ? "text-red-400" : "text-emerald-400"}">Stock: ${p.stock_actual}</strong></p>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button onclick="adjustStock(${p.id}, ${Math.max(0, stockNum - 1)})" class="px-3 py-1.5 rounded-lg bg-red-600/20 border border-red-500/40 text-red-300 font-bold text-xs hover:bg-red-600 hover:text-white">-1 Venta</button>
+            <button onclick="adjustStock(${p.id}, ${stockNum + 1})" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 font-bold text-xs hover:bg-emerald-600 hover:text-white">+1</button>
+            <button onclick="adjustStock(${p.id}, ${stockNum + 6})" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 font-bold text-xs hover:bg-emerald-600 hover:text-white">+6</button>
+            <button onclick="editStock(${p.id}, ${stockNum})" class="px-2.5 py-1.5 rounded-lg bg-[#d4af37]/20 border border-[#d4af37]/50 text-[#f3d06b] font-bold text-xs hover:bg-[#d4af37] hover:text-black">Stock</button>
+            <button onclick="editPrice(${p.id}, ${precioNum})" class="px-2.5 py-1.5 rounded-lg bg-[#161410] border border-[#2c2416] text-neutral-300 text-xs">Precio</button>
+          </div>
         </div>
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <button onclick="adjustStock(${p.id}, ${p.stock_actual - 1})" class="px-3 py-1.5 rounded-lg bg-red-600/20 border border-red-500/40 text-red-300 font-bold text-xs hover:bg-red-600 hover:text-white">-1 Venta</button>
-          <button onclick="adjustStock(${p.id}, ${p.stock_actual + 1})" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 font-bold text-xs hover:bg-emerald-600 hover:text-white">+1</button>
-          <button onclick="adjustStock(${p.id}, ${p.stock_actual + 6})" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 font-bold text-xs hover:bg-emerald-600 hover:text-white">+6</button>
-          <button onclick="editStock(${p.id}, ${p.stock_actual})" class="px-2.5 py-1.5 rounded-lg bg-[#d4af37]/20 border border-[#d4af37]/50 text-[#f3d06b] font-bold text-xs hover:bg-[#d4af37] hover:text-black">Stock</button>
-          <button onclick="editPrice(${p.id}, ${p.precio})" class="px-2.5 py-1.5 rounded-lg bg-[#161410] border border-[#2c2416] text-neutral-300 text-xs">Precio</button>
-        </div>
-      </div>
-    `).join("");
+      `;
+    }).join("");
   }
 
   async function adjustStock(id, newStock) {
@@ -139,8 +191,8 @@
       p_stock: newStock
     });
     if (error) {
-      alert("PIN incorrecto. Vuelve a ingresarlo.");
-      return lockPanel();
+      alert("Error al actualizar stock: " + error.message);
+      return;
     }
     loadAdminProducts();
   }
@@ -162,8 +214,8 @@
       p_precio: parseInt(val, 10)
     });
     if (error) {
-      alert("PIN incorrecto. Vuelve a ingresarlo.");
-      return lockPanel();
+      alert("Error al actualizar precio: " + error.message);
+      return;
     }
     loadAdminProducts();
   }
@@ -190,8 +242,8 @@
     });
 
     if (error) {
-      alert("PIN incorrecto. Vuelve a ingresarlo.");
-      return lockPanel();
+      alert("Error al crear producto: " + error.message);
+      return;
     }
     toggleNewModal(false);
     loadAdminProducts();
