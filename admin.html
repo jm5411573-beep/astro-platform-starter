@@ -9,15 +9,14 @@
 </head>
 <body class="bg-[#050505] text-white min-h-screen font-sans p-4">
 
-<!-- PANTALLA LOGIN -->
+<!-- PANTALLA PIN -->
 <div id="loginBox" class="max-w-sm mx-auto mt-16 bg-[#0e0d0b] border border-[#d4af37]/40 rounded-2xl p-6">
   <h1 class="text-xl font-extrabold text-[#f3d06b] text-center">ADMIN • DISTRI LICORES</h1>
-  <p class="text-xs text-neutral-400 text-center mt-1 mb-5">Control de inventario y ventas en mostrador</p>
+  <p class="text-xs text-neutral-400 text-center mt-1 mb-5">Ingresa el PIN de seguridad del local</p>
   <div class="space-y-3">
-    <input type="email" id="email" placeholder="Correo del encargado" class="w-full bg-[#161410] border border-[#2c2416] rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#d4af37]" />
-    <input type="password" id="password" placeholder="Contraseña" class="w-full bg-[#161410] border border-[#2c2416] rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#d4af37]" />
-    <button onclick="login()" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#f3d06b] to-[#d4af37] text-black font-extrabold text-sm">
-      Ingresar al Inventario
+    <input type="password" inputmode="numeric" id="pinInput" placeholder="PIN de acceso (ej. 2026)" onkeydown="if(event.key==='Enter') enterWithPin()" class="w-full text-center tracking-widest text-lg bg-[#161410] border border-[#2c2416] rounded-xl px-3.5 py-3 outline-none focus:border-[#d4af37]" />
+    <button onclick="enterWithPin()" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#f3d06b] to-[#d4af37] text-black font-extrabold text-sm">
+      Desbloquear Inventario
     </button>
     <p id="loginError" class="text-xs text-red-400 text-center hidden"></p>
   </div>
@@ -32,7 +31,7 @@
     </div>
     <div class="flex gap-2">
       <button onclick="toggleNewModal(true)" class="px-3.5 py-2 rounded-xl bg-[#d4af37] text-black font-bold text-xs">+ Nuevo Producto</button>
-      <button onclick="logout()" class="px-3.5 py-2 rounded-xl border border-[#2c2416] text-neutral-400 text-xs">Salir</button>
+      <button onclick="lockPanel()" class="px-3.5 py-2 rounded-xl border border-[#2c2416] text-neutral-400 text-xs">Bloquear</button>
     </div>
   </div>
 
@@ -67,38 +66,29 @@
 </div>
 
 <script>
-  // Pega exactamente las mismas dos llaves que pusiste en index.html
   const SUPABASE_URL = "https://ntftmxixywdrdkxqamla.supabase.co";
   const SUPABASE_ANON_KEY = "sb_publishable_IAmqMLkL2JPFQcn3HYpLsw_RJQpSMHW";
   const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
   let items = [];
+  let activePin = sessionStorage.getItem("distri_admin_pin") || "";
 
-  async function checkSession() {
-    const { data } = await db.auth.getSession();
-    if (data.session) {
-      document.getElementById("loginBox").classList.add("hidden");
-      document.getElementById("adminPanel").classList.remove("hidden");
-      loadAdminProducts();
-    }
+  function openPanel() {
+    document.getElementById("loginBox").classList.add("hidden");
+    document.getElementById("adminPanel").classList.remove("hidden");
+    loadAdminProducts();
   }
 
-  async function login() {
-    const email = document.getElementById("email").value.trim();
-    const password = document.getElementById("password").value.trim();
-    const errEl = document.getElementById("loginError");
-    const { error } = await db.auth.signInWithPassword({ email, password });
-    if (error) {
-      errEl.textContent = "Credenciales incorrectas";
-      errEl.classList.remove("hidden");
-    } else {
-      errEl.classList.add("hidden");
-      checkSession();
-    }
+  function enterWithPin() {
+    const pin = document.getElementById("pinInput").value.trim();
+    if (!pin) return;
+    activePin = pin;
+    sessionStorage.setItem("distri_admin_pin", pin);
+    openPanel();
   }
 
-  async function logout() {
-    await db.auth.signOut();
+  function lockPanel() {
+    sessionStorage.removeItem("distri_admin_pin");
     location.reload();
   }
 
@@ -132,14 +122,30 @@
 
   async function adjustStock(id, newStock) {
     if (newStock < 0) return;
-    await db.from("productos").update({ stock_actual: newStock }).eq("id", id);
+    const { error } = await db.rpc("admin_actualizar_producto", {
+      p_pin: activePin,
+      p_id: id,
+      p_stock: newStock
+    });
+    if (error) {
+      alert("PIN incorrecto. Vuelve a ingresarlo.");
+      return lockPanel();
+    }
     loadAdminProducts();
   }
 
   async function editPrice(id, currentPrice) {
     const val = prompt("Nuevo precio en pesos (sin puntos):", currentPrice);
     if (!val || isNaN(val)) return;
-    await db.from("productos").update({ precio: parseInt(val, 10) }).eq("id", id);
+    const { error } = await db.rpc("admin_actualizar_producto", {
+      p_pin: activePin,
+      p_id: id,
+      p_precio: parseInt(val, 10)
+    });
+    if (error) {
+      alert("PIN incorrecto. Vuelve a ingresarlo.");
+      return lockPanel();
+    }
     loadAdminProducts();
   }
 
@@ -150,21 +156,29 @@
   }
 
   async function createProduct() {
-    const payload = {
-      nombre: document.getElementById("newName").value.trim(),
-      presentacion: document.getElementById("newPres").value.trim(),
-      categoria: document.getElementById("newCat").value,
-      precio: parseInt(document.getElementById("newPrice").value, 10),
-      stock_actual: parseInt(document.getElementById("newStock").value, 10),
-      imagen_url: document.getElementById("newImg").value.trim() || "img/cerveza_poker.png"
-    };
-    if (!payload.nombre || isNaN(payload.precio)) return alert("Completa nombre y precio");
-    await db.from("productos").insert(payload);
+    const nombre = document.getElementById("newName").value.trim();
+    const precio = parseInt(document.getElementById("newPrice").value, 10);
+    if (!nombre || isNaN(precio)) return alert("Completa nombre y precio");
+
+    const { error } = await db.rpc("admin_crear_producto", {
+      p_pin: activePin,
+      p_nombre: nombre,
+      p_presentacion: document.getElementById("newPres").value.trim(),
+      p_categoria: document.getElementById("newCat").value,
+      p_precio: precio,
+      p_stock: parseInt(document.getElementById("newStock").value, 10) || 0,
+      p_imagen: document.getElementById("newImg").value.trim() || "img/cerveza_poker.png"
+    });
+
+    if (error) {
+      alert("PIN incorrecto. Vuelve a ingresarlo.");
+      return lockPanel();
+    }
     toggleNewModal(false);
     loadAdminProducts();
   }
 
-  checkSession();
+  if (activePin) openPanel();
 </script>
 </body>
 </html>
