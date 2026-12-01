@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Distri Licores Córdoba | Licorería VIP & Estanco a Domicilio</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            display: ['"Cinzel"', 'serif'],
+          },
+          colors: {
+            vip: {
+              bg: '#050505',
+              card: '#0e0d0b',
+              surface: '#161410',
+              border: '#2c2416',
+              gold: '#d4af37',
+              goldLight: '#f3d06b',
+              goldDark: '#997a15'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #050505;
+      background-image:
+              radial-gradient(circle at 18% 10%, rgba(212, 175, 55, 0.12) 0%, transparent 42%),
+              radial-gradient(circle at 85% 35%, rgba(153, 122, 21, 0.08) 0%, transparent 48%);
+      color: #fafafa;
+    }
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #f3d06b 0%, #d4af37 50%, #aa8218 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .gold-glow {
+      text-shadow: 0 0 24px rgba(212, 175, 55, 0.35);
+    }
+    .vip-shadow {
+      box-shadow: 0 10px 35px -5px rgba(0, 0, 0, 0.85), 0 0 22px rgba(212, 175, 55, 0.12);
+    }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #050505; }
+    ::-webkit-scrollbar-thumb { background: #2c2416; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #d4af37; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-[#d4af37] selection:text-black">
+
+<!-- MODAL VERIFICACIÓN DE EDAD (+18) -->
+<div id="ageModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/95 backdrop-blur-md p-4">
+  <div class="max-w-md w-full bg-vip-card border border-[#d4af37]/50 rounded-2xl p-8 text-center vip-shadow">
+    <div class="w-20 h-20 mx-auto mb-4 rounded-full bg-gradient-to-br from-[#f3d06b] via-[#d4af37] to-[#7c5e10] p-[2px] shadow-lg">
+      <div class="w-full h-full bg-vip-bg rounded-full flex items-center justify-center">
+        <span class="font-display text-3xl font-black gold-gradient-text">DLC</span>
+      </div>
+    </div>
+    <h2 class="font-display text-2xl font-extrabold gold-gradient-text tracking-wider uppercase">Distri Licores Córdoba</h2>
+    <p class="text-[11px] tracking-[0.28em] text-[#d4af37]/80 uppercase mt-1 mb-5">Colección VIP & Estanco Online</p>
+    <div class="bg-vip-surface border border-vip-border rounded-xl p-4 mb-6">
+      <p class="text-sm text-neutral-200 font-semibold">¿Eres mayor de 18 años?</p>
+      <p class="text-xs text-neutral-400 mt-1">Prohíbase el expendio de bebidas embriagantes a menores de edad (Ley 124 de 1994).</p>
+    </div>
+    <div class="grid grid-cols-2 gap-3">
+      <button onclick="denyAge()" class="py-3 px-4 rounded-xl border border-vip-border text-neutral-400 hover:text-white hover:border-[#d4af37]/40 font-semibold text-sm transition">
+        Soy menor
+      </button>
+      <button onclick="confirmAge()" class="py-3 px-4 rounded-xl bg-gradient-to-r from-[#f3d06b] via-[#d4af37] to-[#b59124] hover:brightness-110 text-black font-extrabold text-sm shadow-lg shadow-[#d4af37]/20 transition">
+        Sí, tengo +18
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- HEADER / NAVBAR -->
+<header class="sticky top-0 z-30 bg-vip-bg/95 backdrop-blur-lg border-b border-vip-border">
+  <div class="max-w-7xl mx-auto px-4 py-3.5 flex items-center justify-between gap-4">
+    <!-- Logo -->
+    <a href="#" class="flex items-center gap-3 group shrink-0">
+      <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-[#997a15] via-[#f3d06b] to-[#d4af37] p-[2px] shadow-md group-hover:scale-105 transition">
+        <div class="w-full h-full bg-vip-bg rounded-full flex items-center justify-center">
+          <span class="font-display text-base font-black gold-gradient-text">DLC</span>
+        </div>
+      </div>
+      <div>
+        <h1 class="font-display text-base sm:text-xl font-extrabold gold-gradient-text tracking-wide leading-none gold-glow">
+          DISTRI LICORES
+        </h1>
+        <span class="text-[11px] font-bold tracking-[0.28em] text-neutral-300 uppercase">★ CÓRDOBA VIP ★</span>
+      </div>
+    </a>
+
+    <!-- Buscador Desktop -->
+    <div class="hidden md:flex flex-1 max-w-md relative">
+      <i data-lucide="search" class="w-4 h-4 text-[#d4af37] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+      <input
+              type="text"
+              id="searchDesktop"
+              oninput="handleSearch(this.value)"
+              placeholder="Buscar cerveza, aguardiente, Buchanan's, tequila..."
+              class="w-full bg-vip-card border border-vip-border focus:border-[#d4af37] rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-neutral-500 outline-none transition"
+      />
+    </div>
+
+    <!-- Botones Acción -->
+    <div class="flex items-center gap-2.5">
+      <a id="headerWhatsappBtn" href="#" target="_blank" class="hidden sm:flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-vip-card border border-[#d4af37]/40 text-[#f3d06b] hover:bg-[#d4af37]/10 text-xs font-bold transition">
+        <i data-lucide="phone" class="w-4 h-4 text-[#d4af37]"></i>
+        <span>320 687 8149</span>
+      </a>
+
+      <button onclick="toggleCart(true)" class="relative flex items-center gap-2.5 bg-gradient-to-r from-[#f3d06b] via-[#d4af37] to-[#b59124] hover:brightness-110 text-black font-extrabold px-4 py-2.5 rounded-xl shadow-lg shadow-[#d4af37]/20 transition">
+        <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+        <span class="hidden sm:inline text-sm">Pedido</span>
+        <span id="cartBadge" class="bg-black text-[#f3d06b] text-xs font-extrabold px-2 py-0.5 rounded-full">0</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Buscador Móvil -->
+  <div class="md:hidden px-4 pb-3">
+    <div class="relative">
+      <i data-lucide="search" class="w-4 h-4 text-[#d4af37] absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+      <input
+              type="text"
+              id="searchMobile"
+              oninput="handleSearch(this.value)"
+              placeholder="Buscar en la carta VIP..."
+              class="w-full bg-vip-card border border-vip-border focus:border-[#d4af37] rounded-xl pl-10 pr-4 py-2 text-sm text-white placeholder-neutral-500 outline-none"
+      />
+    </div>
+  </div>
+</header>
+
+<!-- BANNER HERO VIP -->
+<section class="max-w-7xl mx-auto w-full px-4 pt-6 pb-4">
+  <div class="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#0d0b08] via-[#17130c] to-[#080808] border border-[#d4af37]/40 p-6 sm:p-9 vip-shadow">
+    <div class="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-[#d4af37]/10 blur-3xl pointer-events-none"></div>
+    <div class="max-w-2xl relative z-10">
+      <div class="flex flex-wrap items-center gap-2 mb-3">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#d4af37]/15 border border-[#d4af37]/40 text-[#f3d06b] text-xs font-bold tracking-wide">
+          <i data-lucide="crown" class="w-3.5 h-3.5 text-[#d4af37]"></i> Servicio Exclusivo • Domicilio Directo por WhatsApp
+        </span>
+        <span id="stockSyncBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[11px] font-semibold">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Inventario en vivo
+        </span>
+      </div>
+      <h2 class="font-display text-2xl sm:text-4xl font-extrabold text-white leading-tight">
+        CARTA VIP <span class="gold-gradient-text gold-glow">DISTRI LICORES CÓRDOBA</span>
+      </h2>
+      <p class="text-neutral-300 text-sm sm:text-base mt-2.5">
+        Licores importados y nacionales 100% garantizados, cervezas heladas y pasabocas directo hasta la puerta de tu casa o evento.
+      </p>
+      <div class="flex flex-wrap items-center gap-5 mt-5 text-xs text-neutral-300">
+        <span class="flex items-center gap-1.5"><i data-lucide="truck" class="w-4 h-4 text-[#d4af37]"></i> Domicilio gratis desde <strong id="heroFreeShippingText" class="text-[#f3d06b]">$100.000</strong></span>
+        <span class="flex items-center gap-1.5"><i data-lucide="wallet" class="w-4 h-4 text-[#d4af37]"></i> Nequi • Daviplata • Bancolombia • Efectivo</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FILTROS DE CATEGORÍA -->
+<section class="max-w-7xl mx-auto w-full px-4 py-3 sticky top-[68px] md:top-[73px] z-20 bg-vip-bg/95 backdrop-blur-md">
+  <div id="categoryTabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+    <!-- Se llena dinámicamente con JS -->
+  </div>
+</section>
+
+<!-- CATÁLOGO DE PRODUCTOS -->
+<main class="max-w-7xl mx-auto w-full px-4 py-4 flex-1">
+  <div class="flex items-center justify-between mb-4">
+    <h3 id="sectionTitle" class="font-display text-lg sm:text-xl font-bold text-white flex items-center gap-2 tracking-wide">
+      Toda la Carta VIP
+    </h3>
+    <span id="productCount" class="text-xs text-[#f3d06b] bg-vip-card border border-vip-border px-3 py-1 rounded-full"></span>
+  </div>
+
+  <div id="productsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5">
+    <!-- Tarjetas generadas por JS -->
+  </div>
+
+  <!-- Estado vacío -->
+  <div id="emptyState" class="hidden text-center py-16">
+    <i data-lucide="wine-off" class="w-12 h-12 text-[#d4af37] mx-auto mb-3"></i>
+    <h4 class="text-lg font-bold text-white">No encontramos esa bebida</h4>
+    <p class="text-sm text-neutral-400 mt-1">Intenta buscar otro nombre o selecciona otra categoría.</p>
+    <button onclick="resetFilters()" class="mt-4 px-5 py-2.5 rounded-xl bg-gradient-to-r from-[#f3d06b] to-[#d4af37] text-black font-bold text-sm">
+      Ver toda la carta
+    </button>
+  </div>
+</main>
+
+<!-- FOOTER -->
+<footer class="border-t border-vip-border bg-vip-card mt-12">
+  <div class="max-w-7xl mx-auto px-4 py-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left">
+    <div>
+      <p class="font-display font-bold gold-gradient-text text-base">DISTRI LICORES CÓRDOBA</p>
+      <p class="text-xs text-neutral-400 mt-1">El exceso de alcohol es perjudicial para la salud. Prohíbase el expendio a menores de edad.</p>
+    </div>
+    <div class="text-xs text-neutral-300">
+      Pedidos VIP y reservas: <strong class="text-[#f3d06b]">320 687 8149</strong>
+    </div>
+  </div>
+</footer>
+
+<!-- DRAWER CARRITO DE COMPRAS -->
+<div id="cartOverlay" onclick="toggleCart(false)" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-40 hidden"></div>
+<aside id="cartDrawer" class="fixed top-0 right-0 h-full w-full max-w-md bg-vip-card border-l border-vip-border z-50 transform translate-x-full transition-transform duration-300 flex flex-col">
+  <!-- Header Carrito -->
+  <div class="p-4 border-b border-vip-border flex items-center justify-between">
+    <div class="flex items-center gap-2">
+      <i data-lucide="shopping-bag" class="w-5 h-5 text-[#d4af37]"></i>
+      <h3 class="font-display font-bold text-lg text-white">Tu Pedido VIP</h3>
+    </div>
+    <button onclick="toggleCart(false)" class="p-2 rounded-lg hover:bg-vip-surface text-neutral-400 hover:text-white">
+      <i data-lucide="x" class="w-5 h-5"></i>
+    </button>
+  </div>
+
+  <!-- Barra progreso envío gratis -->
+  <div class="px-4 py-3 bg-vip-surface border-b border-vip-border">
+    <p id="shippingProgressText" class="text-xs font-medium text-neutral-300 mb-1.5"></p>
+    <div class="w-full h-2 bg-vip-bg rounded-full overflow-hidden">
+      <div id="shippingProgressBar" class="h-full bg-gradient-to-r from-[#997a15] via-[#d4af37] to-[#f3d06b] transition-all duration-300" style="width: 0%"></div>
+    </div>
+  </div>
+
+  <!-- Lista de items -->
+  <div id="cartItemsContainer" class="flex-1 overflow-y-auto p-4 space-y-3">
+    <!-- Items dinámicos -->
+  </div>
+
+  <!-- Formulario Checkout WhatsApp -->
+  <div id="cartFooter" class="p-4 border-t border-vip-border bg-vip-bg space-y-3">
+    <div class="space-y-2">
+      <input type="text" id="clientName" placeholder="Tu nombre completo *" class="w-full bg-vip-card border border-vip-border focus:border-[#d4af37] rounded-xl px-3.5 py-2 text-sm text-white placeholder-neutral-500 outline-none" />
+      <input type="text" id="clientAddress" placeholder="Dirección exacta y barrio *" class="w-full bg-vip-card border border-vip-border focus:border-[#d4af37] rounded-xl px-3.5 py-2 text-sm text-white placeholder-neutral-500 outline-none" />
+      <div class="grid grid-cols-2 gap-2">
+        <select id="paymentMethod" class="bg-vip-card border border-vip-border focus:border-[#d4af37] rounded-xl px-3 py-2 text-sm text-white outline-none">
+          <option value="Nequi">Nequi</option>
+          <option value="Daviplata">Daviplata</option>
+          <option value="Efectivo">Efectivo</option>
+          <option value="Transferencia Bancolombia">Bancolombia</option>
+        </select>
+        <input type="text" id="clientNotes" placeholder="Nota (ej. llevar devuelta)" class="bg-vip-card border border-vip-border focus:border-[#d4af37] rounded-xl px-3 py-2 text-sm text-white placeholder-neutral-500 outline-none" />
+      </div>
+    </div>
+
+    <div class="pt-2 border-t border-vip-border space-y-1 text-sm">
+      <div class="flex justify-between text-neutral-400">
+        <span>Subtotal</span>
+        <span id="subtotalText">$0</span>
+      </div>
+      <div class="flex justify-between text-neutral-400">
+        <span>Domicilio</span>
+        <span id="deliveryText">$5.000</span>
+      </div>
+      <div class="flex justify-between text-base font-extrabold text-[#f3d06b] pt-1">
+        <span>Total a pagar</span>
+        <span id="totalText">$0</span>
+      </div>
+    </div>
+
+    <button onclick="sendWhatsAppOrder()" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-[#f3d06b] via-[#d4af37] to-[#b59124] hover:brightness-110 text-black font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg shadow-[#d4af37]/25 transition">
+      <i data-lucide="send" class="w-4 h-4"></i>
+      <span>Enviar Pedido por WhatsApp</span>
+    </button>
+  </div>
+</aside>
+
+<!-- TOAST NOTIFICACIÓN -->
+<div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-gradient-to-r from-[#f3d06b] to-[#d4af37] text-black font-extrabold text-xs px-4 py-2.5 rounded-full shadow-xl opacity-0 pointer-events-none transition-opacity duration-300">
+  Agregado al pedido
+</div>
+
+<script>
+  // ==========================================
+  // 1. CONFIGURACIÓN DEL NEGOCIO Y SUPABASE
+  // ==========================================
+  const STORE_CONFIG = {
+    storeName: "Distri Licores Córdoba",
+    whatsappNumber: "573206878149", // Cambia por el número oficial de WhatsApp Business
+    freeShippingThreshold: 100000,  // Envío gratis desde $100.000
+    deliveryFee: 5000               // Domicilio estándar
+  };
+
+  // Pega aquí tus credenciales de Supabase (Project Settings > API)
+  const SUPABASE_URL = "PEGA_AQUI_TU_PROJECT_URL";
+  const SUPABASE_ANON_KEY = "PEGA_AQUI_TU_ANON_PUBLIC_KEY";
+
+  const isSupabaseConfigured =
+          SUPABASE_URL.startsWith("http") && !SUPABASE_ANON_KEY.startsWith("PEGA_AQUI");
+
+  const db = isSupabaseConfigured
+          ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+          : null;
+
+  // ==========================================
+  // 2. CATÁLOGO DE RESPALDO LOCAL (SI AÚN NO CONECTAS SUPABASE)
+  // ==========================================
+  const IMG = {
+    cerveza: "https://images.unsplash.com/photo-1608270586620-248524c67de9?auto=format&fit=crop&w=600&q=80",
+    whisky: "https://images.unsplash.com/photo-1527281400683-1aae777175f8?auto=format&fit=crop&w=600&q=80",
+    tequila: "https://images.unsplash.com/photo-1516535794938-6063878f08cc?auto=format&fit=crop&w=600&q=80",
+    aguardiente: "https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?auto=format&fit=crop&w=600&q=80",
+    ron: "https://images.unsplash.com/photo-1614313511387-1436a4480ebb?auto=format&fit=crop&w=600&q=80",
+    bebida: "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?auto=format&fit=crop&w=600&q=80",
+    otros: "https://images.unsplash.com/photo-1582106245687-cbb466a9f07f?auto=format&fit=crop&w=600&q=80"
+  };
+
+  const FALLBACK_PRODUCTS = [
+    // --- CERVEZAS ---
+    { id: 1, name: "Cerveza Poker", presentation: "Unidad fría", category: "Cervezas", price: 4000, stock: 60, badge: "Clásica", image: "img/cerveza_poker.png" },
+    { id: 2, name: "Cerveza Águila Light", presentation: "Unidad fría", category: "Cervezas", price: 4000, stock: 48, badge: "", image: IMG.cerveza },
+    { id: 3, name: "Cerveza Águila Original", presentation: "Unidad fría", category: "Cervezas", price: 4000, stock: 48, badge: "", image: IMG.cerveza },
+    { id: 4, name: "Cerveza Corona", presentation: "Botella 355ml", category: "Cervezas", price: 10000, stock: 36, badge: "Importada", image: IMG.cerveza },
+    { id: 5, name: "Cerveza Coronita", presentation: "Botella 210ml", category: "Cervezas", price: 7000, stock: 36, badge: "", image: IMG.cerveza },
+    { id: 6, name: "Club Colombia Dorada", presentation: "Unidad fría", category: "Cervezas", price: 5000, stock: 48, badge: "Premium", image: IMG.cerveza },
+    { id: 7, name: "Cerveza Budweiser", presentation: "Unidad fría", category: "Cervezas", price: 6000, stock: 30, badge: "", image: IMG.cerveza },
+    { id: 8, name: "Smirnoff Ice", presentation: "Botella fría", category: "Cervezas", price: 12000, stock: 24, badge: "", image: IMG.cerveza },
+    { id: 9, name: "Cerveza Costeña", presentation: "Unidad fría", category: "Cervezas", price: 3000, stock: 40, badge: "Económica", image: IMG.cerveza },
+
+    // --- LICORES IMPORTADOS ---
+    { id: 10, name: "Buchanan's Deluxe", presentation: "Botella 750ml", category: "Licores Importados", price: 240000, stock: 12, badge: "Top Ventas", image: IMG.whisky },
+    { id: 11, name: "Buchanan's Deluxe", presentation: "Media 375ml", category: "Licores Importados", price: 150000, stock: 10, badge: "", image: IMG.whisky },
+    { id: 12, name: "Tequila Jose Cuervo", presentation: "Botella 750ml", category: "Licores Importados", price: 150000, stock: 8, badge: "", image: IMG.tequila },
+    { id: 13, name: "Tequila Jose Cuervo", presentation: "Media 375ml", category: "Licores Importados", price: 95000, stock: 10, badge: "", image: IMG.tequila },
+    { id: 14, name: "Tequila Olmeca", presentation: "Botella 750ml", category: "Licores Importados", price: 150000, stock: 8, badge: "", image: IMG.tequila },
+    { id: 15, name: "Old Parr 12 Años", presentation: "Botella 750ml", category: "Licores Importados", price: 240000, stock: 12, badge: "Recomendado", image: IMG.whisky },
+    { id: 16, name: "Something Special", presentation: "Botella 750ml", category: "Licores Importados", price: 150000, stock: 10, badge: "", image: IMG.whisky },
+    { id: 17, name: "Johnnie Walker Red Label", presentation: "Botella 750ml", category: "Licores Importados", price: 130000, stock: 14, badge: "", image: IMG.whisky },
+    { id: 18, name: "Johnnie Walker Red Label", presentation: "Media 375ml", category: "Licores Importados", price: 85000, stock: 10, badge: "", image: IMG.whisky },
+    { id: 19, name: "Tequila 1800 Reposado", presentation: "Botella 750ml", category: "Licores Importados", price: 280000, stock: 6, badge: "Premium", image: IMG.tequila },
+    { id: 20, name: "Tequila 1800 Añejo", presentation: "Botella 750ml", category: "Licores Importados", price: 300000, stock: 5, badge: "VIP", image: IMG.tequila },
+    { id: 21, name: "Smirnoff Lulo", presentation: "Botella 750ml", category: "Licores Importados", price: 85000, stock: 15, badge: "Favorito", image: IMG.aguardiente },
+
+    // --- LICORES NACIONALES ---
+    { id: 22, name: "Aguardiente Verde", presentation: "Botella 750ml", category: "Licores Nacionales", price: 82000, stock: 24, badge: "Sin Azúcar", image: IMG.aguardiente },
+    { id: 23, name: "Aguardiente Verde", presentation: "Media 375ml", category: "Licores Nacionales", price: 50000, stock: 24, badge: "", image: IMG.aguardiente },
+    { id: 24, name: "Aguardiente Azul", presentation: "Botella 750ml", category: "Licores Nacionales", price: 82000, stock: 20, badge: "", image: IMG.aguardiente },
+    { id: 25, name: "Aguardiente Azul", presentation: "Media 375ml", category: "Licores Nacionales", price: 50000, stock: 20, badge: "", image: IMG.aguardiente },
+    { id: 26, name: "Aguardiente Amarillo", presentation: "Botella 750ml", category: "Licores Nacionales", price: 105000, stock: 18, badge: "Full Stock", image: IMG.aguardiente },
+    { id: 27, name: "Aguardiente Amarillo", presentation: "Media 375ml", category: "Licores Nacionales", price: 60000, stock: 18, badge: "", image: IMG.aguardiente },
+    { id: 28, name: "Aguardiente Rosado del Tolima", presentation: "Botella 750ml", category: "Licores Nacionales", price: 120000, stock: 12, badge: "Especial", image: IMG.aguardiente },
+    { id: 29, name: "Ron Tradicional", presentation: "Botella 750ml", category: "Licores Nacionales", price: 105000, stock: 15, badge: "", image: IMG.ron },
+    { id: 30, name: "Ron Tradicional", presentation: "Media 375ml", category: "Licores Nacionales", price: 55000, stock: 15, badge: "", image: IMG.ron },
+
+    // --- BEBIDAS FRÍAS ---
+    { id: 31, name: "Soda", presentation: "Botella / Lata fría", category: "Bebidas Frías", price: 5000, stock: 40, badge: "", image: IMG.bebida },
+    { id: 32, name: "Agua", presentation: "Botella fría", category: "Bebidas Frías", price: 3000, stock: 50, badge: "", image: IMG.bebida },
+    { id: 33, name: "Gatorade", presentation: "Botella fría", category: "Bebidas Frías", price: 5000, stock: 30, badge: "", image: IMG.bebida },
+    { id: 34, name: "Speed Max", presentation: "Energizante frío", category: "Bebidas Frías", price: 5000, stock: 35, badge: "", image: IMG.bebida },
+    { id: 35, name: "Coca-Cola", presentation: "Personal fría", category: "Bebidas Frías", price: 5000, stock: 45, badge: "", image: IMG.bebida },
+    { id: 36, name: "Electrolit", presentation: "Hidratante 625ml", category: "Bebidas Frías", price: 14000, stock: 30, badge: "Anti-guayabo", image: IMG.bebida },
+
+    // --- OTROS ---
+    { id: 37, name: "Chicles", presentation: "Paquete", category: "Otros", price: 2000, stock: 50, badge: "", image: IMG.otros },
+    { id: 38, name: "Cigarrillos", presentation: "Unidad / Detal", category: "Otros", price: 1000, stock: 100, badge: "", image: IMG.otros }
+  ];
+
+  let PRODUCTS = [...FALLBACK_PRODUCTS];
+
+  const CATEGORIES = [
+    "Todos",
+    "Cervezas",
+    "Licores Importados",
+    "Licores Nacionales",
+    "Bebidas Frías",
+    "Otros"
+  ];
+
+  // ==========================================
+  // 3. ESTADO Y CONEXIÓN CON INVENTARIO SUPABASE
+  // ==========================================
+  let currentCategory = "Todos";
+  let searchQuery = "";
+  let cart = JSON.parse(localStorage.getItem("distri_cordoba_cart") || "[]");
+
+  const formatCOP = (value) => {
+    return new Intl.NumberFormat("es-CO", {
+      style: "currency",
+      currency: "COP",
+      maximumFractionDigits: 0
+    }).format(value);
+  };
+
+  async function loadProductsFromDB() {
+    if (!db) {
+      document.getElementById("stockSyncBadge").innerHTML =
+              `<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Modo catálogo local`;
+      renderProducts();
+      return;
+    }
+
+    const { data, error } = await db
+            .from("productos")
+            .select("*")
+            .eq("activo", true)
+            .order("id", { ascending: true });
+
+    if (error || !data || data.length === 0) {
+      console.error("Usando catálogo de respaldo:", error);
+      renderProducts();
+      return;
+    }
+
+    PRODUCTS = data.map(item => ({
+      id: item.id,
+      name: item.nombre,
+      presentation: item.presentacion,
+      category: item.categoria,
+      price: item.precio,
+      stock: item.stock_actual,
+      badge: item.badge || "",
+      image: item.imagen_url
+    }));
+
+    // Sincronizar carrito por si algún producto bajó de stock o se agotó
+    cart = cart
+            .map(cItem => {
+              const fresh = PRODUCTS.find(p => p.id === cItem.id);
+              if (!fresh || fresh.stock <= 0) return null;
+              return { ...fresh, qty: Math.min(cItem.qty, fresh.stock) };
+            })
+            .filter(Boolean);
+
+    saveCart();
+    renderProducts();
+  }
+
+  // Suscripción Realtime: si el dueño o el Agente IA descuentan stock, la web se actualiza sola
+  function subscribeToStockChanges() {
+    if (!db) return;
+    db.channel("inventario-vip")
+            .on(
+                    "postgres_changes",
+                    { event: "*", schema: "public", table: "productos" },
+                    () => loadProductsFromDB()
+            )
+            .subscribe();
+  }
+
+  // Verificación +18
+  function checkAge() {
+    if (sessionStorage.getItem("distri_cordoba_age_ok") === "true") {
+      document.getElementById("ageModal").classList.add("hidden");
+    }
+  }
+  function confirmAge() {
+    sessionStorage.setItem("distri_cordoba_age_ok", "true");
+    document.getElementById("ageModal").classList.add("hidden");
+  }
+  function denyAge() {
+    window.location.href = "https://www.google.com";
+  }
+
+  // Render Categorías
+  function renderCategories() {
+    const container = document.getElementById("categoryTabs");
+    container.innerHTML = CATEGORIES.map(cat => {
+      const active = cat === currentCategory;
+      return `
+        <button
+          onclick="selectCategory('${cat}')"
+          class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap transition ${
+              active
+                      ? "bg-gradient-to-r from-[#f3d06b] to-[#d4af37] text-black shadow-md shadow-[#d4af37]/20"
+                      : "bg-vip-card border border-vip-border text-neutral-300 hover:border-[#d4af37]/60 hover:text-white"
+      }"
+        >
+          ${cat}
+        </button>
+      `;
+    }).join("");
+  }
+
+  function selectCategory(cat) {
+    currentCategory = cat;
+    document.getElementById("sectionTitle").textContent = cat === "Todos" ? "Toda la Carta VIP" : cat;
+    renderCategories();
+    renderProducts();
+  }
+
+  function handleSearch(val) {
+    searchQuery = val.toLowerCase().trim();
+    document.getElementById("searchDesktop").value = val;
+    document.getElementById("searchMobile").value = val;
+    renderProducts();
+  }
+
+  function resetFilters() {
+    currentCategory = "Todos";
+    handleSearch("");
+    selectCategory("Todos");
+  }
+
+  // Render Productos con Stock en Tiempo Real
+  function renderProducts() {
+    const grid = document.getElementById("productsGrid");
+    const empty = document.getElementById("emptyState");
+    const countEl = document.getElementById("productCount");
+
+    const filtered = PRODUCTS.filter(p => {
+      const matchesCat = currentCategory === "Todos" || p.category === currentCategory;
+      const matchesSearch = p.name.toLowerCase().includes(searchQuery) ||
+              p.presentation.toLowerCase().includes(searchQuery) ||
+              p.category.toLowerCase().includes(searchQuery);
+      return matchesCat && matchesSearch;
+    });
+
+    countEl.textContent = `${filtered.length} productos`;
+
+    if (filtered.length === 0) {
+      grid.innerHTML = "";
+      empty.classList.remove("hidden");
+      return;
+    }
+
+    empty.classList.add("hidden");
+    grid.innerHTML = filtered.map(p => {
+      const outOfStock = p.stock <= 0;
+      const lowStock = p.stock > 0 && p.stock <= 4;
+      const topBadge = outOfStock
+              ? `<span class="absolute top-2.5 left-2.5 bg-red-600 text-white text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wide shadow">AGOTADO</span>`
+              : lowStock
+                      ? `<span class="absolute top-2.5 left-2.5 bg-amber-500 text-black text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wide shadow">¡Últimas ${p.stock}!</span>`
+                      : p.badge
+                              ? `<span class="absolute top-2.5 left-2.5 bg-gradient-to-r from-[#f3d06b] to-[#d4af37] text-black text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wide shadow">${p.badge}</span>`
+                              : "";
+
+      return `
+        <div class="group bg-vip-card border border-vip-border ${outOfStock ? "opacity-60" : "hover:border-[#d4af37]/70 hover:-translate-y-1"} rounded-2xl overflow-hidden flex flex-col justify-between transition duration-300 vip-shadow">
+          <div>
+            <div class="relative h-36 sm:h-44 overflow-hidden bg-vip-bg">
+              <img src="${p.image}" alt="${p.name}" loading="lazy" class="w-full h-full object-cover ${outOfStock ? "grayscale" : "group-hover:scale-105"} transition duration-500 opacity-90" />
+              <div class="absolute inset-0 bg-gradient-to-t from-vip-card via-transparent to-transparent"></div>
+              ${topBadge}
+              <span class="absolute bottom-2 left-2.5 text-[10px] font-semibold text-[#f3d06b] bg-black/75 backdrop-blur-sm px-2 py-0.5 rounded-md border border-[#d4af37]/30">
+                ${p.category}
+              </span>
+            </div>
+            <div class="p-3.5 pb-2">
+              <h4 class="font-bold text-sm sm:text-base text-white leading-snug">${p.name}</h4>
+              <div class="flex items-center justify-between mt-0.5">
+                <p class="text-xs text-neutral-400">${p.presentation}</p>
+                <span class="text-[11px] ${outOfStock ? "text-red-400" : "text-neutral-500"}">
+                  ${outOfStock ? "Sin stock" : `Disp: ${p.stock}`}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="p-3.5 pt-2 flex items-center justify-between gap-2">
+            <span class="text-base sm:text-lg font-extrabold text-[#f3d06b]">${formatCOP(p.price)}</span>
+            ${
+              outOfStock
+                      ? `<button disabled class="bg-neutral-900 border border-neutral-800 text-neutral-500 font-bold text-xs px-3 py-2 rounded-xl cursor-not-allowed">Agotado</button>`
+                      : `<button
+                    onclick="addToCart(${p.id})"
+                    class="flex items-center gap-1.5 bg-vip-surface border border-[#d4af37]/50 hover:bg-gradient-to-r hover:from-[#f3d06b] hover:to-[#d4af37] text-[#f3d06b] hover:text-black font-bold text-xs px-3 py-2 rounded-xl transition shadow"
+                  >
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Agregar</span>
+                  </button>`
+      }
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    lucide.createIcons();
+  }
+
+  // Lógica Carrito con Control de Stock
+  function saveCart() {
+    localStorage.setItem("distri_cordoba_cart", JSON.stringify(cart));
+    updateCartUI();
+  }
+
+  function addToCart(productId) {
+    const product = PRODUCTS.find(p => p.id === productId);
+    if (!product || product.stock <= 0) return;
+
+    const existing = cart.find(item => item.id === productId);
+    const currentQty = existing ? existing.qty : 0;
+
+    if (currentQty + 1 > product.stock) {
+      showToast(`Máximo disponible: ${product.stock} uds.`);
+      return;
+    }
+
+    if (existing) {
+      existing.qty += 1;
+    } else {
+      cart.push({ ...product, qty: 1 });
+    }
+    saveCart();
+    showToast(`+1 ${product.name} (${product.presentation})`);
+  }
+
+  function changeQty(productId, delta) {
+    const item = cart.find(i => i.id === productId);
+    const product = PRODUCTS.find(p => p.id === productId);
+    if (!item) return;
+
+    if (delta > 0 && product && item.qty + delta > product.stock) {
+      showToast(`Solo quedan ${product.stock} unidades`);
+      return;
+    }
+
+    item.qty += delta;
+    if (item.qty <= 0) {
+      cart = cart.filter(i => i.id !== productId);
+    }
+    saveCart();
+  }
+
+  function toggleCart(open) {
+    const drawer = document.getElementById("cartDrawer");
+    const overlay = document.getElementById("cartOverlay");
+    if (open) {
+      overlay.classList.remove("hidden");
+      drawer.classList.remove("translate-x-full");
+    } else {
+      overlay.classList.add("hidden");
+      drawer.classList.add("translate-x-full");
+    }
+  }
+
+  function updateCartUI() {
+    const totalItems = cart.reduce((sum, i) => sum + i.qty, 0);
+    document.getElementById("cartBadge").textContent = totalItems;
+
+    const container = document.getElementById("cartItemsContainer");
+    const footer = document.getElementById("cartFooter");
+
+    if (cart.length === 0) {
+      container.innerHTML = `
+        <div class="h-full flex flex-col items-center justify-center text-center py-12">
+          <i data-lucide="shopping-cart" class="w-12 h-12 text-[#d4af37]/40 mb-3"></i>
+          <p class="font-bold text-neutral-300">Tu pedido VIP está vacío</p>
+          <p class="text-xs text-neutral-500 mt-1">Selecciona tus botellas o cervezas de la carta para ordenar.</p>
+        </div>
+      `;
+      footer.classList.add("hidden");
+      updateShippingBar(0);
+      lucide.createIcons();
+      return;
+    }
+
+    footer.classList.remove("hidden");
+    container.innerHTML = cart.map(item => `
+      <div class="flex items-center justify-between gap-3 bg-vip-bg border border-vip-border p-3 rounded-xl">
+        <div class="min-w-0 flex-1">
+          <h5 class="text-sm font-bold text-white truncate">${item.name}</h5>
+          <p class="text-[11px] text-neutral-400">${item.presentation} • ${formatCOP(item.price)} c/u</p>
+          <p class="text-xs font-extrabold text-[#f3d06b] mt-1">${formatCOP(item.price * item.qty)}</p>
+        </div>
+        <div class="flex items-center gap-2 bg-vip-card border border-vip-border rounded-lg p-1">
+          <button onclick="changeQty(${item.id}, -1)" class="w-7 h-7 flex items-center justify-center rounded-md hover:bg-vip-surface text-white font-bold">-</button>
+          <span class="text-xs font-extrabold w-5 text-center">${item.qty}</span>
+          <button onclick="changeQty(${item.id}, 1)" class="w-7 h-7 flex items-center justify-center rounded-md hover:bg-vip-surface text-[#f3d06b] font-bold">+</button>
+        </div>
+      </div>
+    `).join("");
+
+    const subtotal = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
+    const isFreeShipping = subtotal >= STORE_CONFIG.freeShippingThreshold;
+    const delivery = isFreeShipping ? 0 : STORE_CONFIG.deliveryFee;
+    const total = subtotal + delivery;
+
+    document.getElementById("subtotalText").textContent = formatCOP(subtotal);
+    document.getElementById("deliveryText").textContent = isFreeShipping ? "¡GRATIS!" : formatCOP(delivery);
+    document.getElementById("totalText").textContent = formatCOP(total);
+
+    updateShippingBar(subtotal);
+    lucide.createIcons();
+  }
+
+  function updateShippingBar(subtotal) {
+    const textEl = document.getElementById("shippingProgressText");
+    const barEl = document.getElementById("shippingProgressBar");
+    const threshold = STORE_CONFIG.freeShippingThreshold;
+
+    if (subtotal >= threshold) {
+      textEl.innerHTML = `👑 ¡Excelente! Tienes <strong class="text-[#f3d06b]">DOMICILIO GRATIS</strong> en este pedido.`;
+      barEl.style.width = "100%";
+    } else {
+      const missing = threshold - subtotal;
+      const pct = Math.min(100, Math.round((subtotal / threshold) * 100));
+      textEl.innerHTML = `Agrega <strong class="text-[#f3d06b]">${formatCOP(missing)}</strong> más para obtener <strong>envío gratis</strong>.`;
+      barEl.style.width = `${pct}%`;
+    }
+  }
+
+  function sendWhatsAppOrder() {
+    if (cart.length === 0) return;
+
+    const name = document.getElementById("clientName").value.trim();
+    const address = document.getElementById("clientAddress").value.trim();
+    const payment = document.getElementById("paymentMethod").value;
+    const notes = document.getElementById("clientNotes").value.trim();
+
+    if (!name || !address) {
+      alert("Por favor escribe tu nombre y dirección para el domicilio.");
+      return;
+    }
+
+    const subtotal = cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
+    const isFreeShipping = subtotal >= STORE_CONFIG.freeShippingThreshold;
+    const delivery = isFreeShipping ? 0 : STORE_CONFIG.deliveryFee;
+    const total = subtotal + delivery;
+
+    let lines = [
+      `👑 *NUEVO PEDIDO VIP - ${STORE_CONFIG.storeName.toUpperCase()}* 👑`,
+      ``,
+      `👤 *Cliente:* ${name}`,
+      `📍 *Dirección:* ${address}`,
+      `💳 *Pago:* ${payment}`
+    ];
+
+    if (notes) lines.push(`📝 *Nota:* ${notes}`);
+
+    lines.push(``, `🍾 *DETALLE DEL PEDIDO:*`);
+    cart.forEach(item => {
+      lines.push(`• ${item.qty}x ${item.name} (${item.presentation}) [ID:${item.id}] - ${formatCOP(item.price * item.qty)}`);
+    });
+
+    lines.push(
+            ``,
+            `💵 *Subtotal:* ${formatCOP(subtotal)}`,
+            `🛵 *Domicilio:* ${isFreeShipping ? "GRATIS" : formatCOP(delivery)}`,
+            `💰 *TOTAL A PAGAR:* *${formatCOP(total)}*`
+    );
+
+    const message = encodeURIComponent(lines.join("\n"));
+    const url = `https://wa.me/${STORE_CONFIG.whatsappNumber}?text=${message}`;
+    window.open(url, "_blank");
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById("toast");
+    toast.textContent = msg;
+    toast.classList.remove("opacity-0");
+    clearTimeout(window.toastTimer);
+    window.toastTimer = setTimeout(() => {
+      toast.classList.add("opacity-0");
+    }, 1800);
+  }
+
+  // Inicializar
+  document.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("heroFreeShippingText").textContent = formatCOP(STORE_CONFIG.freeShippingThreshold);
+    document.getElementById("headerWhatsappBtn").href = `https://wa.me/${STORE_CONFIG.whatsappNumber}`;
+    checkAge();
+    renderCategories();
+    updateCartUI();
+    loadProductsFromDB();
+    subscribeToStockChanges();
+    lucide.createIcons();
+  });
+</script>
+</body>
+</html>
