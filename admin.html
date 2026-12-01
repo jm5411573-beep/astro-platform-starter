@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel VIP | Inventario Distri Licores Córdoba</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#050505] text-white min-h-screen font-sans p-4">
+
+<!-- PANTALLA LOGIN -->
+<div id="loginBox" class="max-w-sm mx-auto mt-16 bg-[#0e0d0b] border border-[#d4af37]/40 rounded-2xl p-6">
+  <h1 class="text-xl font-extrabold text-[#f3d06b] text-center">ADMIN • DISTRI LICORES</h1>
+  <p class="text-xs text-neutral-400 text-center mt-1 mb-5">Control de inventario y ventas en mostrador</p>
+  <div class="space-y-3">
+    <input type="email" id="email" placeholder="Correo del encargado" class="w-full bg-[#161410] border border-[#2c2416] rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#d4af37]" />
+    <input type="password" id="password" placeholder="Contraseña" class="w-full bg-[#161410] border border-[#2c2416] rounded-xl px-3.5 py-2.5 text-sm outline-none focus:border-[#d4af37]" />
+    <button onclick="login()" class="w-full py-3 rounded-xl bg-gradient-to-r from-[#f3d06b] to-[#d4af37] text-black font-extrabold text-sm">
+      Ingresar al Inventario
+    </button>
+    <p id="loginError" class="text-xs text-red-400 text-center hidden"></p>
+  </div>
+</div>
+
+<!-- PANEL INVENTARIO -->
+<div id="adminPanel" class="max-w-4xl mx-auto hidden">
+  <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#2c2416] pb-4 mb-5">
+    <div>
+      <h1 class="text-lg sm:text-2xl font-extrabold text-[#f3d06b]">INVENTARIO EN VIVO</h1>
+      <p class="text-xs text-neutral-400">Usa <strong class="text-red-400">-1 Venta</strong> al vender en local o <strong class="text-emerald-400">+1 / +6</strong> al surtir.</p>
+    </div>
+    <div class="flex gap-2">
+      <button onclick="toggleNewModal(true)" class="px-3.5 py-2 rounded-xl bg-[#d4af37] text-black font-bold text-xs">+ Nuevo Producto</button>
+      <button onclick="logout()" class="px-3.5 py-2 rounded-xl border border-[#2c2416] text-neutral-400 text-xs">Salir</button>
+    </div>
+  </div>
+
+  <input type="text" id="adminSearch" oninput="renderAdminList()" placeholder="Buscar bebida para descontar o surtir..." class="w-full bg-[#0e0d0b] border border-[#2c2416] focus:border-[#d4af37] rounded-xl px-4 py-2.5 text-sm mb-4 outline-none" />
+
+  <div id="adminList" class="space-y-2.5"></div>
+</div>
+
+<!-- MODAL NUEVO PRODUCTO -->
+<div id="newModal" class="fixed inset-0 bg-black/85 hidden items-center justify-center p-4 z-50">
+  <div class="bg-[#0e0d0b] border border-[#d4af37]/50 rounded-2xl p-5 max-w-md w-full space-y-3">
+    <h2 class="font-bold text-base text-[#f3d06b]">Agregar Producto Nuevo</h2>
+    <input id="newName" placeholder="Nombre (ej. Cerveza Poker)" class="w-full bg-[#161410] border border-[#2c2416] rounded-xl px-3 py-2 text-sm" />
+    <input id="newPres" placeholder="Presentación (ej. Botella 750ml)" class="w-full bg-[#161410] border border-[#2c2416] rounded-xl px-3 py-2 text-sm" />
+    <select id="newCat" class="w-full bg-[#161410] border border-[#2c2416] rounded-xl px-3 py-2 text-sm">
+      <option>Cervezas</option>
+      <option>Licores Importados</option>
+      <option>Licores Nacionales</option>
+      <option>Bebidas Frías</option>
+      <option>Otros</option>
+    </select>
+    <div class="grid grid-cols-2 gap-2">
+      <input id="newPrice" type="number" placeholder="Precio COP (ej. 85000)" class="bg-[#161410] border border-[#2c2416] rounded-xl px-3 py-2 text-sm" />
+      <input id="newStock" type="number" placeholder="Stock inicial (ej. 12)" class="bg-[#161410] border border-[#2c2416] rounded-xl px-3 py-2 text-sm" />
+    </div>
+    <input id="newImg" placeholder="Ruta imagen (ej. img/cerveza_poker.png)" class="w-full bg-[#161410] border border-[#2c2416] rounded-xl px-3 py-2 text-sm" />
+    <div class="flex justify-end gap-2 pt-2">
+      <button onclick="toggleNewModal(false)" class="px-4 py-2 rounded-xl border border-[#2c2416] text-xs">Cancelar</button>
+      <button onclick="createProduct()" class="px-4 py-2 rounded-xl bg-[#d4af37] text-black font-bold text-xs">Guardar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Pega exactamente las mismas dos llaves que pusiste en index.html
+  const SUPABASE_URL = https://ntftmxixywdrdkxqamla.supabase.co;
+  const SUPABASE_ANON_KEY = sb_publishable_IAmqMLkL2JPfQcn3HYpLsw_RJQpSWHW;
+  const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+  let items = [];
+
+  async function checkSession() {
+    const { data } = await db.auth.getSession();
+    if (data.session) {
+      document.getElementById("loginBox").classList.add("hidden");
+      document.getElementById("adminPanel").classList.remove("hidden");
+      loadAdminProducts();
+    }
+  }
+
+  async function login() {
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value.trim();
+    const errEl = document.getElementById("loginError");
+    const { error } = await db.auth.signInWithPassword({ email, password });
+    if (error) {
+      errEl.textContent = "Credenciales incorrectas";
+      errEl.classList.remove("hidden");
+    } else {
+      errEl.classList.add("hidden");
+      checkSession();
+    }
+  }
+
+  async function logout() {
+    await db.auth.signOut();
+    location.reload();
+  }
+
+  async function loadAdminProducts() {
+    const { data } = await db.from("productos").select("*").order("id", { ascending: true });
+    items = data || [];
+    renderAdminList();
+  }
+
+  function renderAdminList() {
+    const q = document.getElementById("adminSearch").value.toLowerCase();
+    const filtered = items.filter(i => i.nombre.toLowerCase().includes(q) || i.categoria.toLowerCase().includes(q));
+    document.getElementById("adminList").innerHTML = filtered.map(p => `
+        <div class="bg-[#0e0d0b] border border-[#2c2416] rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-sm text-white">${p.nombre}</span>
+              <span class="text-[11px] text-neutral-400">(${p.presentacion})</span>
+            </div>
+            <p class="text-xs text-[#f3d06b] mt-0.5">$${p.precio.toLocaleString("es-CO")} • <strong class="${p.stock_actual === 0 ? "text-red-400" : "text-emerald-400"}">Stock: ${p.stock_actual}</strong></p>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button onclick="adjustStock(${p.id}, ${p.stock_actual - 1})" class="px-3 py-1.5 rounded-lg bg-red-600/20 border border-red-500/40 text-red-300 font-bold text-xs hover:bg-red-600 hover:text-white">-1 Venta</button>
+            <button onclick="adjustStock(${p.id}, ${p.stock_actual + 1})" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 font-bold text-xs hover:bg-emerald-600 hover:text-white">+1</button>
+            <button onclick="adjustStock(${p.id}, ${p.stock_actual + 6})" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 font-bold text-xs hover:bg-emerald-600 hover:text-white">+6</button>
+            <button onclick="editPrice(${p.id}, ${p.precio})" class="px-2.5 py-1.5 rounded-lg bg-[#161410] border border-[#2c2416] text-neutral-300 text-xs">Precio</button>
+          </div>
+        </div>
+      `).join("");
+  }
+
+  async function adjustStock(id, newStock) {
+    if (newStock < 0) return;
+    await db.from("productos").update({ stock_actual: newStock }).eq("id", id);
+    loadAdminProducts();
+  }
+
+  async function editPrice(id, currentPrice) {
+    const val = prompt("Nuevo precio en pesos (sin puntos):", currentPrice);
+    if (!val || isNaN(val)) return;
+    await db.from("productos").update({ precio: parseInt(val, 10) }).eq("id", id);
+    loadAdminProducts();
+  }
+
+  function toggleNewModal(show) {
+    const m = document.getElementById("newModal");
+    m.classList.toggle("hidden", !show);
+    m.classList.toggle("flex", show);
+  }
+
+  async function createProduct() {
+    const payload = {
+      nombre: document.getElementById("newName").value.trim(),
+      presentacion: document.getElementById("newPres").value.trim(),
+      categoria: document.getElementById("newCat").value,
+      precio: parseInt(document.getElementById("newPrice").value, 10),
+      stock_actual: parseInt(document.getElementById("newStock").value, 10),
+      imagen_url: document.getElementById("newImg").value.trim() || "img/cerveza_poker.png"
+    };
+    if (!payload.nombre || isNaN(payload.precio)) return alert("Completa nombre y precio");
+    await db.from("productos").insert(payload);
+    toggleNewModal(false);
+    loadAdminProducts();
+  }
+
+  checkSession();
+</script>
+</body>
+</html>
